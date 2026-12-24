@@ -1,33 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  User,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-} from 'firebase/auth';
 import { AdminDashboard } from './components/AdminDashboard';
-import { AdminLogin } from './components/AdminLogin';
 import { ConfirmDeleteModal } from './components/ConfirmDeleteModal';
 import { EntryFormModal } from './components/EntryFormModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AppMode, Header } from './components/Header';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { PublicDashboard } from './components/PublicDashboard';
-import { auth, googleProvider, testConnection } from './firebase/config';
+import { testConnection } from './firebase/config';
 import {
   createLedgerEntry,
   deleteLedgerEntry,
   subscribeToEntries,
   updateLedgerEntry,
-  verifyAdminAccess,
 } from './firebase/ledgerService';
 import { downloadCsvFile, entriesToCsv, getTodayDateString } from './lib/ledger';
 import { EntryFormData, EntryType, MessEntry } from './types/ledger';
 
 function readInitialMode(): AppMode {
   const hash = window.location.hash.toLowerCase();
-  const path = window.location.pathname.toLowerCase();
-  if (hash === '#/admin' || hash === '#admin' || path === '/admin') {
+  const path = window.location.pathname.toLowerCase().replace(/\/+$/, '');
+  if (
+    hash === '#/admin' ||
+    hash === '#admin' ||
+    path === '/admin' ||
+    path.endsWith('/admin')
+  ) {
     return 'admin';
   }
   return 'public';
@@ -40,12 +37,6 @@ function DashboardApp() {
   const [entries, setEntries] = useState<MessEntry[]>([]);
   const [entriesLoading, setEntriesLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-
-  const [user, setUser] = useState<User | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
-  const [isAdminVerified, setIsAdminVerified] = useState(false);
-  const [checkingRole, setCheckingRole] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<MessEntry | null>(null);
@@ -83,37 +74,20 @@ function DashboardApp() {
     void testConnection();
   }, []);
 
-  // Track browser hash changes for clean #/ <-> #/admin routing
+  // Track browser history (/admin <-> /) and hash changes (#/admin)
   useEffect(() => {
-    const onHashChange = () => {
+    const syncRoute = () => {
       setMode(readInitialMode());
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('hashchange', syncRoute);
+    window.addEventListener('popstate', syncRoute);
+    return () => {
+      window.removeEventListener('hashchange', syncRoute);
+      window.removeEventListener('popstate', syncRoute);
+    };
   }, []);
 
-  // Subscribe to Firebase Auth state and verify admin access
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      setUser(currentUser);
-      setAuthError(null);
-      if (!currentUser) {
-        setIsAdminVerified(false);
-        setAuthLoading(false);
-        setCheckingRole(false);
-        return;
-      }
-
-      setCheckingRole(true);
-      const allowed = await verifyAdminAccess(currentUser);
-      setIsAdminVerified(allowed);
-      setCheckingRole(false);
-      setAuthLoading(false);
-    });
-    return unsubscribe;
-  }, []);
-
-  // Live bounded subscription to the public read-only Balaji Mess ledger
+  // Live bounded subscription to the Balaji Mess ledger
   useEffect(() => {
     setEntriesLoading(true);
     setLoadError(null);
@@ -133,11 +107,16 @@ function DashboardApp() {
 
   const navigateMode = useCallback((nextMode: AppMode) => {
     setMode(nextMode);
+    const normalizedPath = window.location.pathname.toLowerCase().replace(/\/+$/, '');
     if (nextMode === 'admin') {
-      window.location.hash = '#/admin';
+      if (normalizedPath !== '/admin') {
+        window.history.pushState(null, '', '/admin');
+      }
       setActiveSection('admin-ledger');
     } else {
-      window.location.hash = '';
+      if (normalizedPath !== '' || window.location.hash) {
+        window.history.pushState(null, '', '/');
+      }
       setActiveSection('summary');
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -150,28 +129,6 @@ function DashboardApp() {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }, []);
-
-  const handleSignIn = useCallback(async () => {
-    setAuthError(null);
-    try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Sign-in failed.';
-      if (msg.includes('popup-closed-by-user')) {
-        return;
-      }
-      setAuthError('Google sign-in could not be completed. Please try again.');
-    }
-  }, []);
-
-  const handleSignOut = useCallback(async () => {
-    try {
-      await signOut(auth);
-      showToast('Signed out');
-    } catch {
-      showToast('Could not sign out', 'error');
-    }
-  }, [showToast]);
 
   const handleOpenAdd = useCallback((type: EntryType = 'income') => {
     setEditingEntry(null);
@@ -187,16 +144,13 @@ function DashboardApp() {
 
   const handleSubmitForm = useCallback(
     async (form: EntryFormData) => {
-      if (!user || !isAdminVerified) {
-        throw new Error('Admin sign-in is required to save entries.');
-      }
       setSavingEntry(true);
       try {
         if (editingEntry) {
           await updateLedgerEntry(editingEntry.id, form);
           showToast('Entry updated');
         } else {
-          await createLedgerEntry(form, user);
+          await createLedgerEntry(form);
           showToast('Entry saved');
         }
         setFormOpen(false);
@@ -205,11 +159,11 @@ function DashboardApp() {
         setSavingEntry(false);
       }
     },
-    [user, isAdminVerified, editingEntry, showToast],
+    [editingEntry, showToast],
   );
 
   const handleConfirmDelete = useCallback(async () => {
-    if (!deletingTarget || !isAdminVerified) return;
+    if (!deletingTarget) return;
     setDeletingBusy(true);
     try {
       await deleteLedgerEntry(deletingTarget.id);
@@ -220,7 +174,7 @@ function DashboardApp() {
     } finally {
       setDeletingBusy(false);
     }
-  }, [deletingTarget, isAdminVerified, showToast]);
+  }, [deletingTarget, showToast]);
 
   const handleExportCsv = useCallback(
     (listToExport?: MessEntry[]) => {
@@ -237,36 +191,30 @@ function DashboardApp() {
   );
 
   const handleCopyPublicLink = useCallback(async () => {
-    const publicUrl = `${window.location.origin}${window.location.pathname}`;
+    const cleanPath = window.location.pathname.replace(/\/admin\/?$/i, '/') || '/';
+    const publicUrl = `${window.location.origin}${cleanPath}`;
     try {
       await navigator.clipboard.writeText(publicUrl);
       showToast('Public dashboard URL copied');
     } catch {
-      showToast('Copy failed — share the main URL without #/admin', 'error');
+      showToast('Copy failed — share the main URL without /admin', 'error');
     }
   }, [showToast]);
 
-  const showAdminDashboard = mode === 'admin' && isAdminVerified && Boolean(user);
+  const isAdminMode = mode === 'admin';
 
   return (
     <div className="min-h-screen bg-[#0B1610] text-[#F4F1E8] flex flex-col">
       <Header
         mode={mode}
-        isAdminVerified={isAdminVerified}
         onNavigateMode={navigateMode}
-        onOpenAdd={showAdminDashboard ? () => handleOpenAdd('income') : undefined}
+        onOpenAdd={isAdminMode ? () => handleOpenAdd('income') : undefined}
         activeSection={activeSection}
         onSectionClick={handleSectionClick}
       />
 
       <div className="flex-1">
-        {mode === 'public' ? (
-          <PublicDashboard
-            entries={entries}
-            loading={entriesLoading}
-            loadError={loadError}
-          />
-        ) : showAdminDashboard ? (
+        {isAdminMode ? (
           <AdminDashboard
             entries={entries}
             loading={entriesLoading}
@@ -275,25 +223,18 @@ function DashboardApp() {
             onDeleteEntry={setDeletingTarget}
             onExportCsv={handleExportCsv}
             onCopyPublicLink={() => void handleCopyPublicLink()}
-            onSignOut={handleSignOut}
           />
         ) : (
-          <AdminLogin
-            user={user}
-            authLoading={authLoading}
-            checkingRole={checkingRole}
-            isUnauthorized={Boolean(user) && !isAdminVerified}
-            authError={authError}
-            onSignIn={handleSignIn}
-            onSignOut={handleSignOut}
-            onBackToPublic={() => navigateMode('public')}
+          <PublicDashboard
+            entries={entries}
+            loading={entriesLoading}
+            loadError={loadError}
           />
         )}
       </div>
 
       <MobileBottomNav
         mode={mode}
-        isAdminVerified={isAdminVerified}
         activeSection={activeSection}
         onSectionClick={handleSectionClick}
         onNavigateMode={navigateMode}
@@ -301,7 +242,7 @@ function DashboardApp() {
         onExportCsv={() => handleExportCsv(entries)}
       />
 
-      {showAdminDashboard && (
+      {isAdminMode && (
         <>
           <EntryFormModal
             open={formOpen}

@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   Copy,
   Download,
-  LogOut,
   Pencil,
   Plus,
   RotateCcw,
@@ -33,7 +32,6 @@ interface AdminDashboardProps {
   onDeleteEntry: (entry: MessEntry) => void;
   onExportCsv: (entriesToExport: MessEntry[]) => void;
   onCopyPublicLink: () => void;
-  onSignOut: () => Promise<void>;
 }
 
 const DEFAULT_FILTERS: LedgerFilters = {
@@ -53,7 +51,6 @@ export function AdminDashboard({
   onDeleteEntry,
   onExportCsv,
   onCopyPublicLink,
-  onSignOut,
 }: AdminDashboardProps) {
   const [filters, setFilters] = useState<LedgerFilters>(DEFAULT_FILTERS);
 
@@ -122,14 +119,6 @@ export function AdminDashboard({
             >
               <Copy className="w-3.5 h-3.5" />
               Public Link
-            </button>
-            <button
-              type="button"
-              onClick={() => void onSignOut()}
-              className="min-h-[42px] px-3.5 rounded-xl bg-[#0B1610] border border-[#264232] text-[#A3B3A8] text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 hover:text-[#F28E82] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              Sign Out
             </button>
           </div>
         </div>

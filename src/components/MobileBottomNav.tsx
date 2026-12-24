@@ -4,7 +4,6 @@ import {
   Download,
   Eye,
   LayoutDashboard,
-  Lock,
   Plus,
   UtensilsCrossed,
 } from 'lucide-react';
@@ -12,7 +11,6 @@ import { AppMode } from './Header';
 
 interface MobileBottomNavProps {
   mode: AppMode;
-  isAdminVerified: boolean;
   activeSection: string;
   onSectionClick: (sectionId: string) => void;
   onNavigateMode: (mode: AppMode) => void;
@@ -22,14 +20,13 @@ interface MobileBottomNavProps {
 
 export function MobileBottomNav({
   mode,
-  isAdminVerified,
   activeSection,
   onSectionClick,
   onNavigateMode,
   onOpenAdd,
   onExportCsv,
 }: MobileBottomNavProps) {
-  if (mode === 'admin' && isAdminVerified) {
+  if (mode === 'admin') {
     return (
       <nav
         aria-label="Admin mobile navigation"
@@ -85,12 +82,9 @@ export function MobileBottomNav({
       <div className="grid grid-cols-4 h-16 items-center px-1">
         <button
           type="button"
-          onClick={() => {
-            if (mode !== 'public') onNavigateMode('public');
-            onSectionClick('summary');
-          }}
+          onClick={() => onSectionClick('summary')}
           className={`flex flex-col items-center justify-center min-h-[48px] transition-colors cursor-pointer ${
-            mode === 'public' && activeSection === 'summary'
+            activeSection === 'summary'
               ? 'text-[#E5C158]'
               : 'text-[#A3B3A8] hover:text-[#F4F1E8]'
           }`}
@@ -101,12 +95,22 @@ export function MobileBottomNav({
 
         <button
           type="button"
-          onClick={() => {
-            if (mode !== 'public') onNavigateMode('public');
-            onSectionClick('meals');
-          }}
+          onClick={() => onSectionClick('trends')}
           className={`flex flex-col items-center justify-center min-h-[48px] transition-colors cursor-pointer ${
-            mode === 'public' && activeSection === 'meals'
+            activeSection === 'trends'
+              ? 'text-[#E5C158]'
+              : 'text-[#A3B3A8] hover:text-[#F4F1E8]'
+          }`}
+        >
+          <BarChart3 className="w-5 h-5" />
+          <span className="text-[11px] font-medium mt-1 whitespace-nowrap">Trends</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onSectionClick('meals')}
+          className={`flex flex-col items-center justify-center min-h-[48px] transition-colors cursor-pointer ${
+            activeSection === 'meals'
               ? 'text-[#E5C158]'
               : 'text-[#A3B3A8] hover:text-[#F4F1E8]'
           }`}
@@ -117,29 +121,15 @@ export function MobileBottomNav({
 
         <button
           type="button"
-          onClick={() => {
-            if (mode !== 'public') onNavigateMode('public');
-            onSectionClick('history');
-          }}
+          onClick={() => onSectionClick('history')}
           className={`flex flex-col items-center justify-center min-h-[48px] transition-colors cursor-pointer ${
-            mode === 'public' && activeSection === 'history'
+            activeSection === 'history'
               ? 'text-[#E5C158]'
               : 'text-[#A3B3A8] hover:text-[#F4F1E8]'
           }`}
         >
           <Clock className="w-5 h-5" />
           <span className="text-[11px] font-medium mt-1 whitespace-nowrap">History</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigateMode('admin')}
-          className={`flex flex-col items-center justify-center min-h-[48px] transition-colors cursor-pointer ${
-            mode === 'admin' ? 'text-[#E5C158]' : 'text-[#A3B3A8] hover:text-[#F4F1E8]'
-          }`}
-        >
-          <Lock className="w-5 h-5" />
-          <span className="text-[11px] font-medium mt-1 whitespace-nowrap">Admin</span>
         </button>
       </div>
     </nav>

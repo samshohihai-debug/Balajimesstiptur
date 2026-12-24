@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { Lock, Plus, Eye } from 'lucide-react';
+import { Eye, Plus } from 'lucide-react';
 
 export type AppMode = 'public' | 'admin';
 
 interface HeaderProps {
   mode: AppMode;
-  isAdminVerified: boolean;
   onNavigateMode: (mode: AppMode) => void;
   onOpenAdd?: () => void;
   activeSection?: string;
@@ -16,7 +15,6 @@ const CREST_URL = '/src/assets/images/balaji_crest_1798118155851.jpg';
 
 export function Header({
   mode,
-  isAdminVerified,
   onNavigateMode,
   onOpenAdd,
   activeSection = 'summary',
@@ -121,37 +119,30 @@ export function Header({
           )}
         </nav>
 
-        {/* Zone 3: Single primary action */}
-        <div className="flex items-center shrink-0">
-          {mode === 'public' ? (
-            <button
-              type="button"
-              onClick={() => onNavigateMode('admin')}
-              className="inline-flex items-center gap-1.5 min-h-[38px] md:min-h-[40px] px-3.5 md:px-4 rounded-xl border border-[#2C4B39] bg-[#102017] text-[#E5C158] text-xs md:text-sm font-medium hover:bg-[#172E21] hover:border-[#E5C158]/50 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158]"
-            >
-              <Lock className="w-3.5 h-3.5" />
-              Admin
-            </button>
-          ) : isAdminVerified && onOpenAdd ? (
-            <button
-              type="button"
-              onClick={onOpenAdd}
-              className="inline-flex items-center gap-1.5 min-h-[38px] md:min-h-[40px] px-3.5 md:px-4 rounded-xl bg-[#E5C158] text-[#0B1610] text-xs md:text-sm font-semibold hover:bg-[#EFD37D] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EFD37D]"
-            >
-              <Plus className="w-4 h-4" />
-              Add Entry
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onNavigateMode('public')}
-              className="inline-flex items-center gap-1.5 min-h-[38px] md:min-h-[40px] px-3.5 md:px-4 rounded-xl border border-[#2C4B39] bg-[#102017] text-[#F4F1E8] text-xs md:text-sm font-medium hover:bg-[#172E21] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              Public View
-            </button>
-          )}
-        </div>
+        {/* Zone 3: Primary action only in Admin Mode */}
+        {mode === 'admin' && (
+          <div className="flex items-center shrink-0">
+            {onOpenAdd ? (
+              <button
+                type="button"
+                onClick={onOpenAdd}
+                className="inline-flex items-center gap-1.5 min-h-[38px] md:min-h-[40px] px-3.5 md:px-4 rounded-xl bg-[#E5C158] text-[#0B1610] text-xs md:text-sm font-semibold hover:bg-[#EFD37D] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EFD37D]"
+              >
+                <Plus className="w-4 h-4" />
+                Add Entry
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onNavigateMode('public')}
+                className="inline-flex items-center gap-1.5 min-h-[38px] md:min-h-[40px] px-3.5 md:px-4 rounded-xl border border-[#2C4B39] bg-[#102017] text-[#F4F1E8] text-xs md:text-sm font-medium hover:bg-[#172E21] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                Public View
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </header>
   );

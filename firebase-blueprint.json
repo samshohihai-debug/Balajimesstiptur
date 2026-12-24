@@ -2,7 +2,7 @@
   "entities": {
     "MessEntry": {
       "title": "MessEntry",
-      "description": "A single income or expense transaction in the Balaji Mess ledger. Contains no personal PII so summary records can be publicly read while writes are restricted to verified admins.",
+      "description": "A single income or expense transaction in the Balaji Mess ledger. Contains no personal PII.",
       "type": "object",
       "properties": {
         "type": {
@@ -49,7 +49,7 @@
         "createdBy": {
           "type": "string",
           "maxLength": 128,
-          "description": "Opaque Firebase Auth UID of the admin who created the entry."
+          "description": "Optional legacy creator identifier from earlier entries."
         },
         "createdAt": {
           "type": "string",
@@ -62,35 +62,13 @@
           "description": "Server timestamp when the entry was last updated."
         }
       },
-      "required": ["type", "amount", "date", "createdBy", "createdAt", "updatedAt"]
-    },
-    "AdminMember": {
-      "title": "AdminMember",
-      "description": "Authorization marker document allowing an extra verified user UID to act as a Balaji Mess admin. Managed strictly through the Firebase Console.",
-      "type": "object",
-      "properties": {
-        "role": {
-          "type": "string",
-          "enum": ["admin"],
-          "description": "Granted administrative role."
-        },
-        "grantedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Timestamp when admin access was granted."
-        }
-      },
-      "required": ["role"]
+      "required": ["type", "amount", "date", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
     "/mess_entries/{entryId}": {
       "schema": { "$ref": "#/entities/MessEntry" },
-      "description": "Publicly readable ledger entries for Balaji Mess. Create, update, and delete are restricted exclusively to verified administrators."
-    },
-    "/admins/{adminUid}": {
-      "schema": { "$ref": "#/entities/AdminMember" },
-      "description": "Private allowlist of administrator UIDs. Only the matching authenticated user can check their own document; clients cannot list or modify this collection."
+      "description": "Balaji Mess income and expense ledger entries. Strictly validated by schema rules; read-only UI on '/' and full editor UI on '/admin'."
     }
   }
 }

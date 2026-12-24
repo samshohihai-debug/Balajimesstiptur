@@ -12,7 +12,7 @@ export interface MessEntry {
   mealType?: MealType;
   paymentMethod?: string;
   notes?: string;
-  createdBy: string;
+  createdBy?: string;
   createdAt: Date | null;
   updatedAt: Date | null;
 }

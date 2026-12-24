@@ -2,7 +2,7 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Global default-deny safety net
+    // Global default-deny safety net for all other collections
     match /{document=**} {
       allow read, write: if false;
     }
@@ -16,32 +16,13 @@ service cloud.firestore {
       return resource.data;
     }
 
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
-    }
-
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
-    function isBootstrappedAdmin() {
-      return isVerifiedUser() && request.auth.token.email == 'samshohihai@gmail.com';
-    }
-
-    function isAdmin() {
-      return isBootstrappedAdmin() || (
-        isVerifiedUser() &&
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-      );
-    }
-
     // ---- Validation Blueprint: MessEntry ----
     function isValidMessEntry(data) {
-      return data.keys().hasAll(['type', 'amount', 'date', 'createdBy', 'createdAt', 'updatedAt'])
+      return data.keys().hasAll(['type', 'amount', 'date', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly([
           'type',
           'amount',
@@ -58,9 +39,9 @@ service cloud.firestore {
         && data.type is string && (data.type == 'income' || data.type == 'expense')
         && data.amount is number && data.amount > 0 && data.amount <= 100000000
         && data.date is string && data.date.size() == 10 && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
+        && (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 128))
         && (!('category' in data) || (data.category is string && data.category.size() <= 60))
         && (!('description' in data) || (data.description is string && data.description.size() <= 140))
         && (!('mealType' in data) || (data.mealType is string && data.mealType in ['breakfast', 'lunch', 'dinner', 'other']))
@@ -68,26 +49,19 @@ service cloud.firestore {
         && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500));
     }
 
-    // ---- Public Read-Only Ledger / Admin-Only Writes ----
+    // ---- Balaji Mess Ledger (Direct No-Login Mode per user request) ----
     match /mess_entries/{entryId} {
-      // Public visitors can read individual validated IDs and bounded ledger queries
       allow get: if isValidId(entryId);
       allow list: if request.query.limit != null
         && request.query.limit <= 1000
         && resource.data.type in ['income', 'expense'];
 
-      // Admin-only create with strict schema, creator UID, and server timestamp checks
-      allow create: if isVerifiedUser()
-        && isValidId(entryId)
+      allow create: if isValidId(entryId)
         && isValidMessEntry(incoming())
-        && incoming().createdBy == request.auth.uid
         && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time
-        && isAdmin();
+        && incoming().updatedAt == request.time;
 
-      // Admin-only update with strict schema, immutable metadata, and server timestamp
-      allow update: if isVerifiedUser()
-        && isValidId(entryId)
+      allow update: if isValidId(entryId)
         && isValidMessEntry(incoming())
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'type',
@@ -100,22 +74,10 @@ service cloud.firestore {
           'notes',
           'updatedAt'
         ])
-        && incoming().createdBy == existing().createdBy
         && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time
-        && isAdmin();
+        && incoming().updatedAt == request.time;
 
-      // Admin-only delete
-      allow delete: if isVerifiedUser()
-        && isValidId(entryId)
-        && isAdmin();
-    }
-
-    // ---- Private Admin Allowlist ----
-    match /admins/{adminUid} {
-      allow get: if isVerifiedUser() && isValidId(adminUid) && request.auth.uid == adminUid;
-      allow list: if false;
-      allow create, update, delete: if false;
+      allow delete: if isValidId(entryId);
     }
   }
 }

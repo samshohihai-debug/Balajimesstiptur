@@ -1,4 +1,3 @@
-import { User } from 'firebase/auth';
 import {
   Timestamp,
   addDoc,
@@ -6,7 +5,6 @@ import {
   deleteDoc,
   deleteField,
   doc,
-  getDoc,
   limit,
   onSnapshot,
   query,
@@ -25,8 +23,6 @@ import {
 import { OperationType, db, handleFirestoreError } from './config';
 
 const ENTRIES_COLLECTION = 'mess_entries';
-const ADMINS_COLLECTION = 'admins';
-const PRIMARY_ADMIN_EMAIL = 'samshohihai@gmail.com';
 const MAX_LEDGER_LIMIT = 1000;
 
 const VALID_MEAL_VALUES = new Set<MealType>(MEAL_TYPE_OPTIONS.map((m) => m.value));
@@ -66,7 +62,7 @@ function mapDocToEntry(id: string, data: Record<string, unknown>): MessEntry | n
         ? data.paymentMethod.trim()
         : undefined,
     notes: typeof data.notes === 'string' && data.notes.trim() ? data.notes.trim() : undefined,
-    createdBy: typeof data.createdBy === 'string' ? data.createdBy : '',
+    createdBy: typeof data.createdBy === 'string' ? data.createdBy : undefined,
     createdAt: parseTimestamp(data.createdAt),
     updatedAt: parseTimestamp(data.updatedAt),
   };
@@ -136,24 +132,7 @@ export function validateEntryForm(form: EntryFormData): {
   };
 }
 
-/** Verify whether the signed-in Google account has admin authorization. */
-export async function verifyAdminAccess(user: User | null): Promise<boolean> {
-  if (!user || !user.emailVerified) return false;
-  if (user.email === PRIMARY_ADMIN_EMAIL) {
-    return true;
-  }
-
-  const path = `${ADMINS_COLLECTION}/${user.uid}`;
-  try {
-    const snap = await getDoc(doc(db, ADMINS_COLLECTION, user.uid));
-    return snap.exists() && snap.data()?.role === 'admin';
-  } catch (error) {
-    console.warn('Admin membership check returned non-admin for path:', path, error);
-    return false;
-  }
-}
-
-/** Live read-only subscription to the bounded Balaji Mess ledger. */
+/** Live bounded subscription to the Balaji Mess ledger. */
 export function subscribeToEntries(
   onData: (entries: MessEntry[]) => void,
   onError: (err: Error) => void,
@@ -184,8 +163,8 @@ export function subscribeToEntries(
   );
 }
 
-/** Create a new ledger entry (enforced server-side by Firestore security rules). */
-export async function createLedgerEntry(form: EntryFormData, user: User): Promise<string> {
+/** Create a new ledger entry directly. */
+export async function createLedgerEntry(form: EntryFormData): Promise<string> {
   const check = validateEntryForm(form);
   if (!check.valid || !check.sanitized) {
     throw new Error(check.error ?? 'Invalid entry details.');
@@ -196,7 +175,6 @@ export async function createLedgerEntry(form: EntryFormData, user: User): Promis
     type: s.type,
     amount: s.amount,
     date: s.date,
-    createdBy: user.uid,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -243,7 +221,7 @@ export async function updateLedgerEntry(entryId: string, form: EntryFormData): P
   }
 }
 
-/** Permanently delete a ledger entry (enforced server-side by Firestore security rules). */
+/** Permanently delete a ledger entry. */
 export async function deleteLedgerEntry(entryId: string): Promise<void> {
   const docPath = `${ENTRIES_COLLECTION}/${entryId}`;
   try {
