@@ -1,0 +1,6 @@
+{
+  "name": "Balaji Mess Dashboard",
+  "description": "Mobile-first public and admin financial ledger dashboard for Balaji Mess.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

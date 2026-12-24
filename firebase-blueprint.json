@@ -1,0 +1,96 @@
+{
+  "entities": {
+    "MessEntry": {
+      "title": "MessEntry",
+      "description": "A single income or expense transaction in the Balaji Mess ledger. Contains no personal PII so summary records can be publicly read while writes are restricted to verified admins.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["income", "expense"],
+          "description": "Whether the entry records money received or spent."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Positive monetary amount in INR (greater than 0, up to 100000000)."
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "minLength": 10,
+          "maxLength": 10,
+          "description": "Transaction date in YYYY-MM-DD format."
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Optional category such as Groceries, Gas, Wages, Monthly Tiffin, or Walk-in Meals."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Optional short label for the transaction."
+        },
+        "mealType": {
+          "type": "string",
+          "enum": ["breakfast", "lunch", "dinner", "other"],
+          "description": "Optional meal service associated with the entry."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional payment method such as Cash, UPI, Card, or Bank Transfer."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional internal remark or bill note."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Opaque Firebase Auth UID of the admin who created the entry."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the entry was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the entry was last updated."
+        }
+      },
+      "required": ["type", "amount", "date", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Authorization marker document allowing an extra verified user UID to act as a Balaji Mess admin. Managed strictly through the Firebase Console.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Granted administrative role."
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when admin access was granted."
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/mess_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/MessEntry" },
+      "description": "Publicly readable ledger entries for Balaji Mess. Create, update, and delete are restricted exclusively to verified administrators."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Private allowlist of administrator UIDs. Only the matching authenticated user can check their own document; clients cannot list or modify this collection."
+    }
+  }
+}
