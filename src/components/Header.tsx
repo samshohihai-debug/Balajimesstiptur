@@ -66,28 +66,6 @@ export function Header({
               </button>
               <button
                 type="button"
-                onClick={() => onSectionClick?.('trends')}
-                className={`whitespace-nowrap shrink-0 py-1 border-b transition-colors cursor-pointer ${
-                  activeSection === 'trends'
-                    ? 'text-[#E5C158] border-[#E5C158]'
-                    : 'border-transparent hover:text-[#F4F1E8]'
-                }`}
-              >
-                Trends
-              </button>
-              <button
-                type="button"
-                onClick={() => onSectionClick?.('meals')}
-                className={`whitespace-nowrap shrink-0 py-1 border-b transition-colors cursor-pointer ${
-                  activeSection === 'meals'
-                    ? 'text-[#E5C158] border-[#E5C158]'
-                    : 'border-transparent hover:text-[#F4F1E8]'
-                }`}
-              >
-                Meals
-              </button>
-              <button
-                type="button"
                 onClick={() => onSectionClick?.('history')}
                 className={`whitespace-nowrap shrink-0 py-1 border-b transition-colors cursor-pointer ${
                   activeSection === 'history'

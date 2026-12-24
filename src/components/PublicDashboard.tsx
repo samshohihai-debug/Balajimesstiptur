@@ -101,18 +101,9 @@ export function PublicDashboard({
         />
 
         <div className="relative p-5 sm:p-7 md:p-9">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-            <div>
-              <p className="text-xs font-medium text-[#E5C158] tracking-wide">
-                Public Ledger · View Only
-              </p>
-              <h1 className="font-display text-2xl sm:text-3xl md:text-4xl text-[#F4F1E8] mt-1 tracking-tight text-balance">
-                Balaji Mess Accounts
-              </h1>
-            </div>
-
+          <div className="flex items-center justify-start sm:justify-end mb-6">
             {/* Interactive Period Switcher */}
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-[#0B1610]/85 border border-[#243E2F] self-start sm:self-auto">
+            <div className="flex items-center gap-1 p-1 rounded-xl bg-[#0B1610]/85 border border-[#243E2F]">
               {(
                 [
                   { id: 'today', label: 'Today' },

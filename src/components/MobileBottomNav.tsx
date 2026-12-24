@@ -5,7 +5,6 @@ import {
   Eye,
   LayoutDashboard,
   Plus,
-  UtensilsCrossed,
 } from 'lucide-react';
 import { AppMode } from './Header';
 
@@ -79,7 +78,7 @@ export function MobileBottomNav({
       aria-label="Mobile navigation"
       className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0B1610]/95 backdrop-blur-md border-t border-[#1E3528] pb-safe"
     >
-      <div className="grid grid-cols-4 h-16 items-center px-1">
+      <div className="grid grid-cols-2 h-16 items-center px-4">
         <button
           type="button"
           onClick={() => onSectionClick('summary')}
@@ -91,32 +90,6 @@ export function MobileBottomNav({
         >
           <LayoutDashboard className="w-5 h-5" />
           <span className="text-[11px] font-medium mt-1 whitespace-nowrap">Overview</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onSectionClick('trends')}
-          className={`flex flex-col items-center justify-center min-h-[48px] transition-colors cursor-pointer ${
-            activeSection === 'trends'
-              ? 'text-[#E5C158]'
-              : 'text-[#A3B3A8] hover:text-[#F4F1E8]'
-          }`}
-        >
-          <BarChart3 className="w-5 h-5" />
-          <span className="text-[11px] font-medium mt-1 whitespace-nowrap">Trends</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onSectionClick('meals')}
-          className={`flex flex-col items-center justify-center min-h-[48px] transition-colors cursor-pointer ${
-            activeSection === 'meals'
-              ? 'text-[#E5C158]'
-              : 'text-[#A3B3A8] hover:text-[#F4F1E8]'
-          }`}
-        >
-          <UtensilsCrossed className="w-5 h-5" />
-          <span className="text-[11px] font-medium mt-1 whitespace-nowrap">Meals</span>
         </button>
 
         <button
