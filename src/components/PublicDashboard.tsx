@@ -25,7 +25,7 @@ export function PublicDashboard({
   loadError,
 }: PublicDashboardProps) {
   const [heroImgFailed, setHeroImgFailed] = useState(false);
-  const [activePeriod, setActivePeriod] = useState<'today' | 'month' | 'allTime'>('allTime');
+  const [activePeriod, setActivePeriod] = useState<'today' | 'month' | 'allTime'>('today');
 
   const summaries = useMemo(() => computePeriodSummaries(entries), [entries]);
   const monthLabel = useMemo(() => formatCurrentMonthLabel(), []);
