@@ -71,7 +71,7 @@ export function MealWiseIncomeBreakdown({
             Meal-wise Income Breakdown
           </h2>
           <p className="text-xs text-[#9AB0A1] mt-0.5">
-            Breakfast, Lunch, and Others · {periodSubtitle}
+            Breakfast, Lunch, and Churumuri · {periodSubtitle}
           </p>
         </div>
 
@@ -198,7 +198,7 @@ export function MealWiseIncomeBreakdown({
           {/* Quiet Reconciliation Footer */}
           <div className="pt-3 border-t border-[#1E3528] flex flex-wrap items-center justify-between gap-2 text-xs text-[#8FA496]">
             <span>
-              Breakfast + Lunch + Others
+              Breakfast + Lunch + Churumuri
             </span>
             <span className="font-numeric text-[#D8E1DA]">
               {formatCurrency(reconciledSum)} = Total Income

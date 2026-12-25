@@ -88,7 +88,7 @@ export const MEAL_TYPE_OPTIONS: { value: MealType; label: string }[] = [
   { value: 'breakfast', label: 'Breakfast' },
   { value: 'lunch', label: 'Lunch' },
   { value: 'dinner', label: 'Dinner' },
-  { value: 'other', label: 'Other' },
+  { value: 'other', label: 'Churumuri' },
 ];
 
 export type IncomeMealCategory = 'breakfast' | 'lunch' | 'other';
@@ -96,7 +96,7 @@ export type IncomeMealCategory = 'breakfast' | 'lunch' | 'other';
 export const INCOME_MEAL_OPTIONS: { value: IncomeMealCategory; label: string }[] = [
   { value: 'breakfast', label: 'Breakfast' },
   { value: 'lunch', label: 'Lunch' },
-  { value: 'other', label: 'Others' },
+  { value: 'other', label: 'Churumuri' },
 ];
 
 export const PAYMENT_METHOD_SUGGESTIONS = [

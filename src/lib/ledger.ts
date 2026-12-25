@@ -167,7 +167,7 @@ export type IncomeBreakdownPeriod = 'today' | 'month' | 'allTime';
 
 export interface MealIncomeCategoryTotal {
   key: 'breakfast' | 'lunch' | 'other';
-  label: 'Breakfast' | 'Lunch' | 'Others';
+  label: 'Breakfast' | 'Lunch' | 'Churumuri';
   amount: number;
   count: number;
   percentage: number;
@@ -256,7 +256,7 @@ export function computeMealWiseIncome(
       },
       {
         key: 'other',
-        label: 'Others',
+        label: 'Churumuri',
         amount: rOthers,
         count: othersCount,
         percentage: pct(rOthers),

@@ -121,7 +121,7 @@ export function validateEntryForm(form: EntryFormData): {
     if (!rawMealType || !['breakfast', 'lunch', 'other'].includes(rawMealType)) {
       return {
         valid: false,
-        error: 'Please select a meal category: Breakfast, Lunch, or Others.',
+        error: 'Please select a meal category: Breakfast, Lunch, or Churumuri.',
       };
     }
   }
