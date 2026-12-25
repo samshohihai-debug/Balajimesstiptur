@@ -1,14 +1,6 @@
 import { useMemo, useState } from 'react';
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  Coffee,
-  Moon,
-  Sun,
-  Utensils,
-} from 'lucide-react';
-import {
-  computeMealTotals,
   computePeriodSummaries,
   formatCurrency,
   formatCurrentMonthLabel,
@@ -16,8 +8,8 @@ import {
   formatMealLabel,
   getTodayDateString,
 } from '../lib/ledger';
-import { MealType, MessEntry } from '../types/ledger';
-import { OverviewCharts } from './OverviewCharts';
+import { MessEntry } from '../types/ledger';
+import { MealWiseIncomeBreakdown } from './MealWiseIncomeBreakdown';
 
 interface PublicDashboardProps {
   entries: MessEntry[];
@@ -26,19 +18,6 @@ interface PublicDashboardProps {
 }
 
 const HERO_TEXTURE_URL = '/src/assets/images/balaji_header_texture_1798118156792.jpg';
-
-function MealIcon({ type }: { type: MealType }) {
-  switch (type) {
-    case 'breakfast':
-      return <Coffee className="w-4 h-4 text-[#E5C158]" />;
-    case 'lunch':
-      return <Sun className="w-4 h-4 text-[#E5C158]" />;
-    case 'dinner':
-      return <Moon className="w-4 h-4 text-[#E5C158]" />;
-    default:
-      return <Utensils className="w-4 h-4 text-[#E5C158]" />;
-  }
-}
 
 export function PublicDashboard({
   entries,
@@ -49,10 +28,6 @@ export function PublicDashboard({
   const [activePeriod, setActivePeriod] = useState<'today' | 'month' | 'allTime'>('allTime');
 
   const summaries = useMemo(() => computePeriodSummaries(entries), [entries]);
-  const { items: mealItems, hasAnyMealData } = useMemo(
-    () => computeMealTotals(entries),
-    [entries],
-  );
   const monthLabel = useMemo(() => formatCurrentMonthLabel(), []);
 
   const heroSummary = summaries[activePeriod];
@@ -80,10 +55,15 @@ export function PublicDashboard({
 
   return (
     <main className="max-w-7xl mx-auto px-4 md:px-6 py-5 md:py-7 pb-24 md:pb-12 space-y-6 md:space-y-7">
-      {/* Hero Focal Balance Banner with subtle brass texture backdrop */}
+      {/* SECTION 1 — TOP: Meal-wise Income Breakdown (Breakfast, Lunch, Others) */}
+      <div id="summary" className="scroll-mt-20">
+        <MealWiseIncomeBreakdown entries={entries} loading={loading} />
+      </div>
+
+      {/* SECTION 2 — BELOW: Existing Balance Summary */}
       <section
-        id="summary"
-        className="relative overflow-hidden rounded-2xl md:rounded-3xl border border-[#243E2F] bg-[#102017] scroll-mt-20"
+        aria-label="Net balance summary"
+        className="relative overflow-hidden rounded-2xl md:rounded-3xl border border-[#243E2F] bg-[#102017]"
       >
         {!heroImgFailed && (
           <img
@@ -223,82 +203,6 @@ export function PublicDashboard({
             )}
           </div>
         ))}
-      </section>
-
-      {/* Charts */}
-      <OverviewCharts entries={entries} />
-
-      {/* Meal Service Breakdown (Breakfast, Lunch, Dinner) */}
-      <section
-        id="meals"
-        className="bg-[#102017] border border-[#1E3528] rounded-2xl p-4 sm:p-6 scroll-mt-20"
-      >
-        <div className="flex items-baseline justify-between gap-2 mb-4">
-          <div>
-            <h2 className="font-display text-lg md:text-xl text-[#F4F1E8]">
-              Meal Service Totals
-            </h2>
-            <p className="text-xs text-[#9AB0A1] mt-0.5">
-              Totals grouped by Breakfast, Lunch, Dinner, and Other
-            </p>
-          </div>
-        </div>
-
-        {hasAnyMealData ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {mealItems
-              .filter((m) => m.mealType !== 'other' || m.count > 0)
-              .map((meal) => (
-                <div
-                  key={meal.mealType}
-                  className="bg-[#0B1610]/70 border border-[#1E3528] rounded-xl p-4"
-                >
-                  <div className="flex items-center justify-between gap-2 mb-3">
-                    <span className="inline-flex items-center gap-2 text-sm font-semibold text-[#F4F1E8]">
-                      <MealIcon type={meal.mealType} />
-                      {meal.label}
-                    </span>
-                    <span className="text-xs text-[#8FA496]">
-                      {meal.count} {meal.count === 1 ? 'entry' : 'entries'}
-                    </span>
-                  </div>
-                  <div className="space-y-1.5 text-xs">
-                    <div className="flex justify-between gap-2">
-                      <span className="text-[#8FA496]">Income</span>
-                      <span className="font-numeric text-[#63D499] font-medium">
-                        {formatCurrency(meal.income)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <span className="text-[#8FA496]">Expenses</span>
-                      <span className="font-numeric text-[#F28E82] font-medium">
-                        {formatCurrency(meal.expense)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between gap-2 pt-1.5 border-t border-[#1E3528]">
-                      <span className="text-[#A3B3A8]">Net</span>
-                      <span
-                        className={`font-numeric font-semibold ${
-                          meal.net < 0 ? 'text-[#F28E82]' : 'text-[#E5C158]'
-                        }`}
-                      >
-                        {formatCurrency(meal.net)}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-          </div>
-        ) : (
-          <div className="py-8 px-4 text-center rounded-xl bg-[#0B1610]/55 border border-dashed border-[#243E2F]">
-            <p className="text-sm font-medium text-[#D8E1DA]">
-              No meal-tagged entries recorded yet
-            </p>
-            <p className="text-xs text-[#8FA496] mt-1">
-              Breakfast, Lunch, and Dinner totals will appear here when meal types are logged.
-            </p>
-          </div>
-        )}
       </section>
 
       {/* Recent Transaction History (Read-Only) */}

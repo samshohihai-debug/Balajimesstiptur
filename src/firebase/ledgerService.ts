@@ -114,8 +114,19 @@ export function validateEntryForm(form: EntryFormData): {
   const description = form.description.trim().slice(0, FIELD_LIMITS.descriptionMax);
   const paymentMethod = form.paymentMethod.trim().slice(0, FIELD_LIMITS.paymentMethodMax);
   const notes = form.notes.trim().slice(0, FIELD_LIMITS.notesMax);
-  const mealType =
+  const rawMealType =
     form.mealType && VALID_MEAL_VALUES.has(form.mealType) ? form.mealType : undefined;
+
+  if (form.type === 'income') {
+    if (!rawMealType || !['breakfast', 'lunch', 'other'].includes(rawMealType)) {
+      return {
+        valid: false,
+        error: 'Please select a meal category: Breakfast, Lunch, or Others.',
+      };
+    }
+  }
+
+  const mealType = rawMealType;
 
   return {
     valid: true,

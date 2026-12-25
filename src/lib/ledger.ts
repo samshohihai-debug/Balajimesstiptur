@@ -163,6 +163,108 @@ export function computeMealTotals(entries: MessEntry[]): {
   return { items, hasAnyMealData };
 }
 
+export type IncomeBreakdownPeriod = 'today' | 'month' | 'allTime';
+
+export interface MealIncomeCategoryTotal {
+  key: 'breakfast' | 'lunch' | 'other';
+  label: 'Breakfast' | 'Lunch' | 'Others';
+  amount: number;
+  count: number;
+  percentage: number;
+}
+
+export interface MealWiseIncomeResult {
+  period: IncomeBreakdownPeriod;
+  totalIncome: number;
+  totalCount: number;
+  categories: MealIncomeCategoryTotal[];
+}
+
+/**
+ * Compute Meal-wise Income Breakdown for Today, Month, or All Time.
+ * Maps 'breakfast' -> Breakfast, 'lunch' -> Lunch, and everything else
+ * ('other', 'dinner', or untagged legacy entries) -> Others so that
+ * Breakfast + Lunch + Others always equals Total Income exactly.
+ */
+export function computeMealWiseIncome(
+  entries: MessEntry[],
+  period: IncomeBreakdownPeriod,
+  referenceDate: string = getTodayDateString(),
+): MealWiseIncomeResult {
+  const todayStr = isValidDateString(referenceDate) ? referenceDate : getTodayDateString();
+  const monthPrefix = todayStr.slice(0, 7);
+
+  let breakfastAmt = 0;
+  let breakfastCount = 0;
+  let lunchAmt = 0;
+  let lunchCount = 0;
+  let othersAmt = 0;
+  let othersCount = 0;
+
+  for (const entry of entries) {
+    if (entry.type !== 'income') continue;
+    const amt = safeAmount(entry.amount);
+    if (amt <= 0) continue;
+
+    if (period === 'today') {
+      if (!entry.date || entry.date !== todayStr) continue;
+    } else if (period === 'month') {
+      if (!entry.date || !entry.date.startsWith(monthPrefix)) continue;
+    }
+
+    if (entry.mealType === 'breakfast') {
+      breakfastAmt += amt;
+      breakfastCount += 1;
+    } else if (entry.mealType === 'lunch') {
+      lunchAmt += amt;
+      lunchCount += 1;
+    } else {
+      othersAmt += amt;
+      othersCount += 1;
+    }
+  }
+
+  const rBreakfast = roundMoney(breakfastAmt);
+  const rLunch = roundMoney(lunchAmt);
+  const rOthers = roundMoney(othersAmt);
+  const totalIncome = roundMoney(rBreakfast + rLunch + rOthers);
+  const totalCount = breakfastCount + lunchCount + othersCount;
+
+  const pct = (amount: number): number => {
+    if (totalIncome <= 0 || amount <= 0) return 0;
+    return Number(((amount / totalIncome) * 100).toFixed(1));
+  };
+
+  return {
+    period,
+    totalIncome,
+    totalCount,
+    categories: [
+      {
+        key: 'breakfast',
+        label: 'Breakfast',
+        amount: rBreakfast,
+        count: breakfastCount,
+        percentage: pct(rBreakfast),
+      },
+      {
+        key: 'lunch',
+        label: 'Lunch',
+        amount: rLunch,
+        count: lunchCount,
+        percentage: pct(rLunch),
+      },
+      {
+        key: 'other',
+        label: 'Others',
+        amount: rOthers,
+        count: othersCount,
+        percentage: pct(rOthers),
+      },
+    ],
+  };
+}
+
 /** Build last N days income vs. expense series for responsive charts. */
 export function computeDailySeries(
   entries: MessEntry[],

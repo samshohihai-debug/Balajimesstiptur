@@ -7,6 +7,7 @@ import {
   EntryType,
   FIELD_LIMITS,
   INCOME_CATEGORIES,
+  INCOME_MEAL_OPTIONS,
   MEAL_TYPE_OPTIONS,
   MealType,
   MessEntry,
@@ -23,6 +24,14 @@ interface EntryFormModalProps {
   onSubmit: (form: EntryFormData) => Promise<void>;
 }
 
+function normalizeIncomeMeal(mealType?: MealType | ''): MealType {
+  if (mealType === 'breakfast' || mealType === 'lunch' || mealType === 'other') {
+    return mealType;
+  }
+  // Map legacy 'dinner' or missing income mealType to 'other' (Others)
+  return 'other';
+}
+
 function buildInitialState(
   editingEntry: MessEntry | null,
   defaultType: EntryType,
@@ -34,7 +43,10 @@ function buildInitialState(
       date: editingEntry.date,
       category: editingEntry.category ?? '',
       description: editingEntry.description ?? '',
-      mealType: editingEntry.mealType ?? '',
+      mealType:
+        editingEntry.type === 'income'
+          ? normalizeIncomeMeal(editingEntry.mealType)
+          : (editingEntry.mealType ?? ''),
       paymentMethod: editingEntry.paymentMethod ?? '',
       notes: editingEntry.notes ?? '',
     };
@@ -45,7 +57,7 @@ function buildInitialState(
     date: getTodayDateString(),
     category: '',
     description: '',
-    mealType: '',
+    mealType: defaultType === 'income' ? 'breakfast' : '',
     paymentMethod: '',
     notes: '',
   };
@@ -154,7 +166,20 @@ export function EntryFormModal({
                 <button
                   key={t}
                   type="button"
-                  onClick={() => setForm((prev) => ({ ...prev, type: t }))}
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      type: t,
+                      mealType:
+                        t === 'income'
+                          ? prev.mealType === 'breakfast' || prev.mealType === 'lunch' || prev.mealType === 'other'
+                            ? prev.mealType
+                            : prev.mealType === 'dinner'
+                              ? 'other'
+                              : 'breakfast'
+                          : prev.mealType,
+                    }))
+                  }
                   className={`min-h-[42px] rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
                     active
                       ? t === 'income'
@@ -209,6 +234,33 @@ export function EntryFormModal({
               />
             </div>
           </div>
+
+          {/* Required Meal Category for Income */}
+          {form.type === 'income' && (
+            <div>
+              <span className="block text-xs font-medium text-[#E5C158] mb-1.5">
+                Meal Category *
+              </span>
+              <div className="grid grid-cols-3 gap-2">
+                {INCOME_MEAL_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() =>
+                      setForm((prev) => ({ ...prev, mealType: opt.value }))
+                    }
+                    className={`min-h-[42px] rounded-xl text-sm font-medium transition-colors cursor-pointer ${
+                      form.mealType === opt.value
+                        ? 'bg-[#E5C158] text-[#0B1610] font-semibold'
+                        : 'bg-[#0B1610] text-[#B5C4B9] border border-[#243E2F] hover:text-[#F4F1E8]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Optional Description */}
           <div>
@@ -271,44 +323,46 @@ export function EntryFormModal({
             </div>
           </div>
 
-          {/* Optional Meal Type */}
-          <div>
-            <span className="block text-xs font-medium text-[#B5C4B9] mb-1.5">
-              Meal Type <span className="text-[#7E9485] font-normal">(optional)</span>
-            </span>
-            <div className="grid grid-cols-5 gap-1.5">
-              <button
-                type="button"
-                onClick={() => setForm((prev) => ({ ...prev, mealType: '' }))}
-                className={`min-h-[38px] rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                  form.mealType === ''
-                    ? 'bg-[#213B2C] text-[#F4F1E8] border border-[#3E6650]'
-                    : 'bg-[#0B1610] text-[#9AB0A1] border border-[#1E3528] hover:text-[#F4F1E8]'
-                }`}
-              >
-                None
-              </button>
-              {MEAL_TYPE_OPTIONS.map((opt) => (
+          {/* Optional Meal Type for Expenses */}
+          {form.type === 'expense' && (
+            <div>
+              <span className="block text-xs font-medium text-[#B5C4B9] mb-1.5">
+                Meal Type <span className="text-[#7E9485] font-normal">(optional)</span>
+              </span>
+              <div className="grid grid-cols-5 gap-1.5">
                 <button
-                  key={opt.value}
                   type="button"
-                  onClick={() =>
-                    setForm((prev) => ({
-                      ...prev,
-                      mealType: prev.mealType === opt.value ? '' : (opt.value as MealType),
-                    }))
-                  }
-                  className={`min-h-[38px] rounded-lg text-xs font-medium transition-colors cursor-pointer truncate px-1 ${
-                    form.mealType === opt.value
-                      ? 'bg-[#E5C158] text-[#0B1610] font-semibold'
-                      : 'bg-[#0B1610] text-[#A3B3A8] border border-[#1E3528] hover:text-[#F4F1E8]'
+                  onClick={() => setForm((prev) => ({ ...prev, mealType: '' }))}
+                  className={`min-h-[38px] rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                    form.mealType === ''
+                      ? 'bg-[#213B2C] text-[#F4F1E8] border border-[#3E6650]'
+                      : 'bg-[#0B1610] text-[#9AB0A1] border border-[#1E3528] hover:text-[#F4F1E8]'
                   }`}
                 >
-                  {opt.label}
+                  None
                 </button>
-              ))}
+                {MEAL_TYPE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        mealType: prev.mealType === opt.value ? '' : (opt.value as MealType),
+                      }))
+                    }
+                    className={`min-h-[38px] rounded-lg text-xs font-medium transition-colors cursor-pointer truncate px-1 ${
+                      form.mealType === opt.value
+                        ? 'bg-[#E5C158] text-[#0B1610] font-semibold'
+                        : 'bg-[#0B1610] text-[#A3B3A8] border border-[#1E3528] hover:text-[#F4F1E8]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Optional Payment Method */}
           <div>

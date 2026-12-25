@@ -91,6 +91,14 @@ export const MEAL_TYPE_OPTIONS: { value: MealType; label: string }[] = [
   { value: 'other', label: 'Other' },
 ];
 
+export type IncomeMealCategory = 'breakfast' | 'lunch' | 'other';
+
+export const INCOME_MEAL_OPTIONS: { value: IncomeMealCategory; label: string }[] = [
+  { value: 'breakfast', label: 'Breakfast' },
+  { value: 'lunch', label: 'Lunch' },
+  { value: 'other', label: 'Others' },
+];
+
 export const PAYMENT_METHOD_SUGGESTIONS = [
   'Cash',
   'UPI',

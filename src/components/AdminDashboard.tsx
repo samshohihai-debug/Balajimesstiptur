@@ -22,7 +22,6 @@ import {
   getUniqueCategories,
 } from '../lib/ledger';
 import { EntryType, LedgerFilters, MessEntry } from '../types/ledger';
-import { OverviewCharts } from './OverviewCharts';
 
 interface AdminDashboardProps {
   entries: MessEntry[];
@@ -525,8 +524,6 @@ export function AdminDashboard({
         )}
       </section>
 
-      {/* Admin Visual Insights */}
-      <OverviewCharts entries={entries} />
     </main>
   );
 }
